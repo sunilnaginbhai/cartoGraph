@@ -1,36 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CartoGraph
 
-## Getting Started
+CartoGraph maps dependencies in public JavaScript and TypeScript repositories. Start with a file, trace its imports and inspect the modules it depends on. The parser reports unresolved imports so you can see where the map is incomplete.
 
-First, run the development server:
+## Try the parser locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Use Node.js 24 and pnpm 11.24.0. From the repository root, run the bundled example.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm parse parser/fixtures/kinds --out result.json
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [index.ts](./parser/fixtures/kinds/index.ts). It imports a value, re-exports it and loads the same module dynamically. All three statements point to [target.ts](./parser/fixtures/kinds/target.ts). Compare the import report with the dependency edges in `result.json`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Reading the result
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+A resolved import points to a file in the repository. An external package, an excluded path and an import the parser could not resolve are counted separately. The [CLI](./parser/cli.ts) prints the source file, specifier and reason for each unresolved import.
 
-## Learn More
+## How the map works
 
-To learn more about Next.js, take a look at the following resources:
+1. The [analysis pipeline](./lib/analysis/pipeline.ts) fetches a public repository and selects the source files.
+2. The [parser](./parser/parser.ts) uses ts-morph to inspect JavaScript and TypeScript imports. It skips generated directories such as `dist` and `node_modules`.
+3. The [graph builder](./parser/graph.ts) removes duplicate edges and computes graph metrics.
+4. The [map view](./app/components/dependency-map.tsx) draws the results in the Next.js workspace.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The local parser example runs separately from the hosted workspace. The web app uses Clerk and Supabase. A static import map describes relationships in the source code. It cannot tell you which code paths run for a particular request.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See the [project design](./docs/project-doc.md) for the reasoning behind the map. The [phase specifications](./docs/specs/) describe the planned behavior and acceptance checks.
