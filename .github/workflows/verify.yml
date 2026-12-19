@@ -1,0 +1,25 @@
+name: Verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm parse parser/fixtures/kinds --out result.json
+      - run: node -e "const {coverage} = require('./result.json'); require('node:assert/strict').equal(coverage.filesParsed, 2); require('node:assert/strict').equal(coverage.importsUnresolved, 0)"
